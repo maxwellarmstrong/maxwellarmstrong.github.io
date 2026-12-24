@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surveyor · Numerical experiments</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#172925;font:1rem/1.55 system-ui,sans-serif}
+main{max-width:850px;margin:auto;padding:24px clamp(14px,4vw,36px) 60px}
+nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-bottom:1px solid #b3c2bb;padding-bottom:18px}
+a{color:#165543;text-underline-offset:4px;font-weight:600}
+h1,h2{line-height:1.14;letter-spacing:-.035em;margin:12px 0}h1{font-size:clamp(2rem,5vw,3.4rem)}
+header{margin:42px 0 32px}header p:first-child{font-size:.8rem;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:#356055}
+p{max-width:69ch}section{border-top:1px solid #b3c2bb;padding:16px 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right;background:white}
+caption{text-align:left;padding:14px 0 10px;font-weight:600}
+th,td{padding:10px 8px;border-bottom:1px solid #d7dfd9}
+thead{background:#21483c;color:white}th:first-child{text-align:left}tbody th{font-weight:500}
+details{margin:14px 0}summary{cursor:pointer;padding:12px 0;color:#165543;font-weight:650}
+:focus-visible{outline:3px solid #a5520b;outline-offset:3px}
+@media(max-width:520px){table{font-size:.85rem}th,td{padding:9px 3px}th{overflow-wrap:anywhere}caption{font-size:.95rem}}
+</style>
+</head>
+<body><main>
+<nav><a href="index.html">← Surveyor</a><a href="results.csv" download>Download results (CSV)</a></nav>
+<header><p>Numerical experiments · Simulation only</p>
+<h1>What changes the coverage estimate?</h1>
+<p>At six simulated minutes in calm air, changing only the exposure width moved the count from 72 to 100 cells. Reducing the time step from 40 to 5 milliseconds left the baseline count at 94. These comparisons describe a synthetic model. Physical accuracy remains untested.</p></header>
+<section><h2>Wind and exposure</h2>
+<p>Each entry counts cells scoring at least 0.70 out of 100. Every run uses the same starting state and 40 ms step. Wind vectors give x and y components in m/s. Published is the simulator’s wind preset.</p>
+<p>Baseline, narrow and wide use Gaussian widths of 125, 100 and 150 m. The peak rate stays fixed, so a wider footprint also adds more total exposure. The last column removes the bank penalty at 125 m. Changes in exposure can also alter which cells the model revisits.</p>
+<!-- sensitivity -->
+<table><caption>Cells at or above threshold · 360 s</caption>
+<thead><tr><th scope="col">Wind</th><th scope="col">Base</th><th scope="col">Narrow</th><th scope="col">Wide</th><th scope="col">No bank loss</th></tr></thead><tbody>
+<tr><th scope="row">Calm<br>(0, 0)</th><td>94</td><td>72</td><td>100</td><td>97</td></tr>
+<tr><th scope="row">Published<br>(6, -4)</th><td>94</td><td>72</td><td>99</td><td>98</td></tr>
+<tr><th scope="row">Reversed<br>(-6, 4)</th><td>86</td><td>60</td><td>99</td><td>95</td></tr>
+<tr><th scope="row">Rotated<br>(4, 6)</th><td>73</td><td>41</td><td>89</td><td>83</td></tr>
+</tbody></table>
+<details><summary>240 seconds · sensitivity</summary>
+<table><caption>Cells at or above threshold · 240 s</caption>
+<thead><tr><th scope="col">Wind</th><th scope="col">Base</th><th scope="col">Narrow</th><th scope="col">Wide</th><th scope="col">No bank loss</th></tr></thead><tbody>
+<tr><th scope="row">Calm<br>(0, 0)</th><td>74</td><td>46</td><td>95</td><td>92</td></tr>
+<tr><th scope="row">Published<br>(6, -4)</th><td>80</td><td>40</td><td>92</td><td>90</td></tr>
+<tr><th scope="row">Reversed<br>(-6, 4)</th><td>63</td><td>40</td><td>86</td><td>82</td></tr>
+<tr><th scope="row">Rotated<br>(4, 6)</th><td>51</td><td>27</td><td>66</td><td>65</td></tr>
+</tbody></table>
+</details>
+<details><summary>120 seconds · sensitivity</summary>
+<table><caption>Cells at or above threshold · 120 s</caption>
+<thead><tr><th scope="col">Wind</th><th scope="col">Base</th><th scope="col">Narrow</th><th scope="col">Wide</th><th scope="col">No bank loss</th></tr></thead><tbody>
+<tr><th scope="row">Calm<br>(0, 0)</th><td>38</td><td>24</td><td>53</td><td>47</td></tr>
+<tr><th scope="row">Published<br>(6, -4)</th><td>43</td><td>17</td><td>50</td><td>48</td></tr>
+<tr><th scope="row">Reversed<br>(-6, 4)</th><td>31</td><td>22</td><td>46</td><td>41</td></tr>
+<tr><th scope="row">Rotated<br>(4, 6)</th><td>27</td><td>16</td><td>32</td><td>30</td></tr>
+</tbody></table>
+</details>
+<!-- end sensitivity -->
+<p><strong>Exploratory follow-up.</strong> The rotated wind run started its first revisit at 348.96 s, compared with 226.04 s in calm air. That left about 11 versus 134 seconds for revisits. This timing difference alone cannot explain how the entire map changed.</p>
+</section>
+<section><h2>Does a smaller step change the map?</h2>
+<p>Each run is compared with the 5 ms run in the same wind. Mean difference averages absolute score differences over the 100 cells. Flips count cells that cross the 0.70 threshold in either direction.</p>
+<!-- refinement -->
+<table><caption>Calm · 360 s</caption>
+<thead><tr><th scope="col">Step (ms)</th><th scope="col">Cells</th><th scope="col">Mean difference</th><th scope="col">Flips</th></tr></thead><tbody>
+<tr><th scope="row">80</th><td>93</td><td>0.00120</td><td>1</td></tr>
+<tr><th scope="row">40</th><td>94</td><td>0.00054</td><td>0</td></tr>
+<tr><th scope="row">20</th><td>94</td><td>0.00021</td><td>0</td></tr>
+<tr><th scope="row">10</th><td>94</td><td>0.00007</td><td>0</td></tr>
+<tr><th scope="row">5</th><td>94</td><td>0.00000</td><td>0</td></tr>
+</tbody></table>
+<table><caption>Published · 360 s</caption>
+<thead><tr><th scope="col">Step (ms)</th><th scope="col">Cells</th><th scope="col">Mean difference</th><th scope="col">Flips</th></tr></thead><tbody>
+<tr><th scope="row">80</th><td>94</td><td>0.00074</td><td>0</td></tr>
+<tr><th scope="row">40</th><td>94</td><td>0.00054</td><td>0</td></tr>
+<tr><th scope="row">20</th><td>94</td><td>0.00027</td><td>0</td></tr>
+<tr><th scope="row">10</th><td>94</td><td>0.00011</td><td>0</td></tr>
+<tr><th scope="row">5</th><td>94</td><td>0.00000</td><td>0</td></tr>
+</tbody></table>
+<details><summary>240 seconds · refinement</summary>
+<table><caption>Calm · 240 s</caption>
+<thead><tr><th scope="col">Step (ms)</th><th scope="col">Cells</th><th scope="col">Mean difference</th><th scope="col">Flips</th></tr></thead><tbody>
+<tr><th scope="row">80</th><td>75</td><td>0.00191</td><td>1</td></tr>
+<tr><th scope="row">40</th><td>74</td><td>0.00083</td><td>0</td></tr>
+<tr><th scope="row">20</th><td>74</td><td>0.00039</td><td>0</td></tr>
+<tr><th scope="row">10</th><td>74</td><td>0.00012</td><td>0</td></tr>
+<tr><th scope="row">5</th><td>74</td><td>0.00000</td><td>0</td></tr>
+</tbody></table>
+<table><caption>Published · 240 s</caption>
+<thead><tr><th scope="col">Step (ms)</th><th scope="col">Cells</th><th scope="col">Mean difference</th><th scope="col">Flips</th></tr></thead><tbody>
+<tr><th scope="row">80</th><td>80</td><td>0.00186</td><td>0</td></tr>
+<tr><th scope="row">40</th><td>80</td><td>0.00095</td><td>0</td></tr>
+<tr><th scope="row">20</th><td>80</td><td>0.00044</td><td>0</td></tr>
+<tr><th scope="row">10</th><td>80</td><td>0.00017</td><td>0</td></tr>
+<tr><th scope="row">5</th><td>80</td><td>0.00000</td><td>0</td></tr>
+</tbody></table>
+</details>
+<details><summary>120 seconds · refinement</summary>
+<table><caption>Calm · 120 s</caption>
+<thead><tr><th scope="col">Step (ms)</th><th scope="col">Cells</th><th scope="col">Mean difference</th><th scope="col">Flips</th></tr></thead><tbody>
+<tr><th scope="row">80</th><td>38</td><td>0.00194</td><td>0</td></tr>
+<tr><th scope="row">40</th><td>38</td><td>0.00091</td><td>0</td></tr>
+<tr><th scope="row">20</th><td>38</td><td>0.00040</td><td>0</td></tr>
+<tr><th scope="row">10</th><td>38</td><td>0.00013</td><td>0</td></tr>
+<tr><th scope="row">5</th><td>38</td><td>0.00000</td><td>0</td></tr>
+</tbody></table>
+<table><caption>Published · 120 s</caption>
+<thead><tr><th scope="col">Step (ms)</th><th scope="col">Cells</th><th scope="col">Mean difference</th><th scope="col">Flips</th></tr></thead><tbody>
+<tr><th scope="row">80</th><td>43</td><td>0.00208</td><td>1</td></tr>
+<tr><th scope="row">40</th><td>43</td><td>0.00118</td><td>1</td></tr>
+<tr><th scope="row">20</th><td>42</td><td>0.00057</td><td>0</td></tr>
+<tr><th scope="row">10</th><td>42</td><td>0.00021</td><td>0</td></tr>
+<tr><th scope="row">5</th><td>42</td><td>0.00000</td><td>0</td></tr>
+</tbody></table>
+</details>
+<!-- end refinement -->
+<p>At 120 seconds the published wind preset had one classification change between 40 and 5 ms. At 360 seconds their counts agreed, but the individual scores still differed. Discrete decisions and threshold crossings can amplify small numerical differences. The finest step is a comparison point, with its own numerical error.</p>
+</section>
+<section><h2>Check against an exact circle</h2>
+<p>After a two-second warm-up, the model holds 35° of bank for ten seconds. Each run starts the comparison at its own position and heading. Error is the distance between the simulated endpoint and the exact circular solution for the same simplified equations.</p>
+<!-- arc -->
+<table><caption>Constant bank · 10 s</caption>
+<thead><tr><th scope="col">Step (ms)</th><th scope="col">Error (m)</th><th scope="col">Order</th></tr></thead><tbody>
+<tr><th scope="row">80</th><td>2.4515</td><td>—</td></tr>
+<tr><th scope="row">40</th><td>1.2257</td><td>1.00000</td></tr>
+<tr><th scope="row">20</th><td>0.6129</td><td>1.00000</td></tr>
+<tr><th scope="row">10</th><td>0.3064</td><td>1.00000</td></tr>
+<tr><th scope="row">5</th><td>0.1532</td><td>1.00000</td></tr>
+</tbody></table>
+<!-- end arc -->
+<p>Each halving roughly halves the error. All four observed orders fall within the prespecified range of 0.95 to 1.05. This first-order result applies to the isolated turn. The full survey includes switching decisions and has no such guarantee.</p>
+</section>
+<section><h2>Reproduce the study</h2>
+<p>Run <code>node surveyor/study.js</code> at the repository root with Node 22. The CSV contains all checkpoints, reference comparisons, turn errors and follow-up timings. No aircraft or sensor measurements enter these experiments.</p>
+<p><a href="protocol.json">Case definitions</a> · <a href="study.js">Study code</a> · <a href="README.md">Equations and methods</a></p></section>
+</main></body></html>

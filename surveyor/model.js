@@ -8,7 +8,27 @@ const Survey = (() => {
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const approach = (v, t, rate, dt) => v + clamp(t - v, -rate * dt, rate * dt);
   const DT = 0.04;
-  function create() {
+  function create({
+    dt = DT,
+    windVector = [6, -4],
+    sigma = 125,
+    bankExponent = 4,
+  } = {}) {
+    if (
+      !Number.isFinite(dt) ||
+      dt <= 0 ||
+      dt > 0.1 ||
+      !Array.isArray(windVector) ||
+      windVector.length !== 2 ||
+      !Number.isFinite(windVector[0]) ||
+      !Number.isFinite(windVector[1]) ||
+      !Number.isFinite(sigma) ||
+      sigma <= 0 ||
+      !Number.isFinite(bankExponent) ||
+      bankExponent < 0
+    )
+      throw new RangeError("Invalid simulation parameters");
+    const [windX, windY] = windVector;
     let ticks = 0;
     let plane, cells, route, leg, target, phase, simTime;
     function resetMission() {
@@ -54,10 +74,9 @@ const Survey = (() => {
       wind = false,
       keys = {},
     } = {}) {
-      const dt = DT;
-      simTime = ++ticks * DT;
-      const wx = wind ? 6 : 0,
-        wy = wind ? -4 : 0;
+      simTime = ++ticks * dt;
+      const wx = wind ? windX : 0,
+        wy = wind ? windY : 0;
       let bankCmd = 0,
         pitchCmd = 0;
       if (auto) {
@@ -104,7 +123,7 @@ const Survey = (() => {
       if (scanning) {
         const quality =
           Math.exp(-Math.pow((plane.z - 220) / 140, 2)) *
-          Math.pow(Math.cos(plane.bank), 4);
+          Math.pow(Math.cos(plane.bank), bankExponent);
         for (let j = 0; j < N; j++)
           for (let i = 0; i < N; i++) {
             const x = -HALF + (i + 0.5) * CELL,
@@ -113,7 +132,7 @@ const Survey = (() => {
             cells[j * N + i] = Math.min(
               1,
               cells[j * N + i] +
-                0.18 * quality * Math.exp(-d2 / (2 * 125 ** 2)) * dt,
+                0.18 * quality * Math.exp(-d2 / (2 * sigma ** 2)) * dt,
             );
           }
       }

@@ -34,3 +34,23 @@ The 1,800 m square has 100 cells spaced 180 m apart. Each starts at zero. For ho
     Δq = 0.18 Δt exp(−((z − 220)/140)²) cos⁴(φ) exp(−d²/(2 · 125²))
 
 Exposure is a dimensionless illustrative score. The ring marks one Gaussian scale length. There is no hard cutoff. Terrain, clouds and the enlarged aircraft are decorative. No lift or drag model, propulsion, measured sensor response, terrain clearance or hardware interface is included. Tests check mathematical consistency and software regressions only. No physical flight, hardware-in-loop or certification evidence is claimed.
+
+## Numerical study protocol
+
+The case list in protocol.json is fixed before running the study. Report every case. These are synthetic stress tests, with no measured wind distribution or physical calibration.
+
+1. Isolate time integration. Hold the existing manual left turn in calm air with scanning off. After two seconds the bank has reached 35°. Starting at each run’s own state there, compare the next ten seconds against an exact constant-rate circle. For angular rate ω = 9.81 tan(35°)/42, initial heading a and final angle b = a + 10ω, the exact displacement is 42/ω times (sin b − sin a, cos a − cos b). Report Euclidean endpoint error in metres. Require decreasing error and observed order log₂(coarse error / fine error) between 0.95 and 1.05 for every halving, consistent with first-order endpoint integration.
+2. Repeat the complete calm and published wind scenarios at each step. At 120, 240 and 360 seconds report counts, mean score, mean absolute cell score difference and number of cells whose threshold classification differs from the matching 5 ms run. The finest run is a numerical reference only. Discrete changes of waypoint, revisit choice and threshold crossing can prevent smooth convergence. No order requirement applies to these runs.
+3. Cross all four constant winds with all four exposure assumptions at the published 40 ms step. Vary Gaussian width by ±20% or remove the cos⁴ bank penalty, one change at a time. Hold the peak rate fixed, so widening the footprint increases total exposure. Compare each map with the same wind’s baseline at the same time. Revisit decisions depend on exposure, so later differences include feedback. Report both mean score and counts at 0.70. No fitted parameters, best-case selection or statistical inference.
+
+## Reproduce the report
+
+From the portfolio root with Node 22, run the following commands to generate a fresh CSV, compare it to the published dataset and run the tests.
+
+```sh
+node surveyor/study.js > /tmp/surveyor-study-local.csv
+diff -u surveyor/results.csv /tmp/surveyor-study-local.csv
+node --test surveyor/*.test.js
+```
+
+To intentionally update the evidence after a model change, redirect study.js output to surveyor/results.csv and run `node surveyor/tables.js`. Review the interpretation separately. The [results view](results.html) contains static semantic tables. The test compares those tables and the complete CSV with a fresh run. CSV blanks mean inapplicable, and floating-point outputs are rounded to eight decimals. Arc time excludes warm-up. Mean absolute differences use the corresponding reference in the protocol above. Classification changes count disagreements in either direction. The four Exploratory rows record when the baseline first entered revisits during 360 seconds, a diagnostic added after inspecting the wind cases. They are separate from the original comparisons.
