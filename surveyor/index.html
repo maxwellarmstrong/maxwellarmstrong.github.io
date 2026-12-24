@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Surveyor | Adaptive flight simulation</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          Inter,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        background: #f4f5f1;
+        color: #192826;
+        --ink: #172925;
+        --muted: #516661;
+        --line: #d5ddd7;
+        --surface: #fff;
+        --accent: #176b57;
+        --accent-soft: #e5f2e9;
+        --radius: 10px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-width: 320px;
+      }
+      button {
+        font: inherit;
+      }
+      header {
+        max-width: 1600px;
+        margin: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 26px clamp(16px, 3vw, 44px) 20px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .brandmark {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 9px;
+        background: var(--ink);
+        color: #d4f2dd;
+        flex: none;
+      }
+      .brandmark svg {
+        width: 29px;
+        height: 29px;
+      }
+      .eyebrow {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+        margin-bottom: 2px;
+      }
+      h1 {
+        font-size: clamp(25px, 3vw, 34px);
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+        margin: 0;
+        font-weight: 720;
+      }
+      header p {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #594b27;
+        border: 1px solid #ded7bd;
+        background: #faf6e8;
+        padding: 8px 11px;
+        border-radius: 5px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .tag svg {
+        width: 14px;
+        height: 14px;
+        flex: none;
+      }
+      .layout {
+        max-width: 1600px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+        align-items: start;
+        gap: 20px;
+        padding: 0 clamp(16px, 3vw, 44px) 20px;
+      }
+      .workbench {
+        min-width: 0;
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .scene-panel {
+        background: #10212b;
+        border-color: #20343c;
+      }
+      .scene-header {
+        color: #f1f7f1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 17px;
+        border-bottom: 1px solid #364b52;
+      }
+      .scene-header h2 {
+        font-size: 13px;
+        margin: 0;
+        letter-spacing: 0.005em;
+        color: #f1f7f1;
+      }
+      .scene-header .scene-detail {
+        font-size: 11px;
+        color: #c0d6cb;
+        font-weight: 500;
+      }
+      .scene {
+        position: relative;
+        height: clamp(410px, 62vh, 690px);
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #10212b;
+      }
+      .overlay {
+        position: absolute;
+        top: 14px;
+        left: 16px;
+        pointer-events: none;
+        max-width: calc(100% - 32px);
+        background: #13252b;
+        border: 1px solid #526b66;
+        border-radius: 6px;
+        padding: 9px 12px;
+        color: #f7f9f5;
+        box-shadow: 0 5px 15px #06101555;
+      }
+      .overlay strong {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .overlay div {
+        font-size: 11px;
+        color: #b8d6c9;
+        margin-top: 4px;
+        font-weight: 550;
+      }
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #c8dacf;
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      .legend-bar {
+        padding: 11px 16px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: #162c33;
+        color: #c8dacf;
+        font-size: 11px;
+        border-top: 1px solid #364b52;
+      }
+      .swatch {
+        width: 88px;
+        height: 8px;
+        border-radius: 3px;
+        background: linear-gradient(90deg, #203742, #4ad6b5);
+        border: 1px solid #708e83;
+      }
+      .scene-caption {
+        font-size: 11px;
+        color: #c8dacf;
+      }
+      .control-panel {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      h2 {
+        font-size: 15px;
+        line-height: 1.3;
+        color: var(--ink);
+        margin: 0 0 9px;
+        letter-spacing: -0.01em;
+        font-weight: 700;
+      }
+      .section-title {
+        margin: 0 0 5px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .subhead {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.4;
+        margin: 0 0 9px;
+      }
+      .coverage-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 5px 0 7px;
+      }
+      .coverage-line b {
+        font-size: 34px;
+        letter-spacing: -0.05em;
+        line-height: 1.1;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      .coverage-line span {
+        font-size: 11px;
+        color: var(--muted);
+        max-width: 110px;
+        text-align: right;
+        line-height: 1.4;
+      }
+      .progress {
+        height: 8px;
+        background: #e5ebe5;
+        border-radius: 4px;
+        overflow: hidden;
+        margin: 0 0 10px;
+      }
+      .progress i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: #1a8b6a;
+      }
+      .status {
+        min-height: 27px;
+        font-size: 12px;
+        line-height: 1.42;
+        color: var(--muted);
+      }
+      .telemetry {
+        padding-top: 11px;
+        border-top: 1px solid var(--line);
+      }
+      .statgrid {
+        border-top: 1px solid var(--line);
+      }
+      .stat {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .stat span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .stat b {
+        font-size: 16px;
+        color: var(--ink);
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .controls-section {
+        padding-top: 11px;
+        border-top: 1px solid var(--line);
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin: 7px 0 0;
+      }
+      .controls button {
+        min-height: 40px;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.35;
+        font-weight: 650;
+        border: 1px solid #c4d1c7;
+        background: #fbfcfa;
+        color: #334842;
+        border-radius: 5px;
+        padding: 8px 5px;
+        cursor: pointer;
+        transition:
+          background-color 0.12s,
+          border-color 0.12s;
+      }
+      .controls button:hover {
+        border-color: var(--accent);
+        background: #f0f6ef;
+      }
+      .controls button:focus-visible {
+        outline: 3px solid #197c68;
+        outline-offset: 2px;
+      }
+      .controls button.active {
+        background: var(--accent-soft);
+        color: #125940;
+        border-color: #83ad90;
+      }
+      .controls button#pause {
+        background: #1d342e;
+        border-color: #1d342e;
+        color: white;
+      }
+      .controls button#pause:hover {
+        background: #285346;
+      }
+      .controls button#reset {
+        grid-column: auto;
+        color: #754b33;
+        border-color: #d8c8b8;
+        background: #fcfaf5;
+      }
+      .controls button#reset:hover {
+        border-color: #885f3e;
+        background: #f6eddb;
+      }
+      #rate {
+        grid-column: auto;
+      }
+      .keys {
+        margin-top: 8px;
+        font-size: 11px;
+        line-height: 1.65;
+        color: var(--muted);
+      }
+      kbd {
+        border: 1px solid #cbd5cb;
+        border-bottom-width: 2px;
+        background: #f5f7f2;
+        padding: 0 4px;
+        border-radius: 3px;
+        font: inherit;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .notes {
+        max-width: 1512px;
+        margin: 0 auto 30px;
+        padding: 0 clamp(16px, 3vw, 44px);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .note-block {
+        border-top: 1px solid var(--line);
+        padding: 15px 2px 0;
+      }
+      .note-block h2 {
+        margin-bottom: 5px;
+      }
+      .note-block p {
+        font-size: 13px;
+        line-height: 1.65;
+        color: #516661;
+        margin: 0;
+        max-width: 76ch;
+      }
+      .note-block strong {
+        color: var(--ink);
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        .scene {
+          height: clamp(320px, 57vh, 650px);
+        }
+        .control-panel {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 20px;
+        }
+        .coverage-block {
+          grid-area: 1/1/2/2;
+        }
+        .telemetry {
+          grid-area: 1/2/3/3;
+          padding-top: 0;
+          border-top: 0;
+        }
+        .controls-section {
+          grid-area: 2/1/3/2;
+        }
+        .notes {
+          gap: 15px;
+        }
+      }
+      @media (max-width: 600px) {
+        header {
+          padding-top: 18px;
+          align-items: flex-start;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        .brandmark {
+          width: 34px;
+          height: 34px;
+        }
+        .brandmark svg {
+          width: 23px;
+          height: 23px;
+        }
+        header p {
+          font-size: 12px;
+        }
+        .tag {
+          font-size: 11px;
+          padding: 6px 8px;
+        }
+        .scene {
+          height: 340px;
+        }
+        .scene-header .scene-detail {
+          font-size: 10px;
+        }
+        .legend-bar {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 4px;
+        }
+        .control-panel {
+          display: flex;
+          padding: 16px;
+          gap: 16px;
+        }
+        .coverage-block {
+          order: 1;
+        }
+        .controls-section {
+          order: 2;
+        }
+        .telemetry {
+          order: 3;
+          padding-top: 14px;
+          border-top: 1px solid var(--line);
+        }
+        .notes {
+          grid-template-columns: 1fr;
+        }
+        .overlay {
+          left: 10px;
+          top: auto;
+          bottom: 10px;
+        }
+        .controls button {
+          min-height: 46px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .controls button {
+          transition: none;
+        }
+      }
+
+      .experiment {
+        padding: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+      }
+      .experiment select,
+      .experiment button {
+        background: white;
+        color: #214d40;
+        font: inherit;
+        border: 1px solid #97aba3;
+        border-radius: 6px;
+        padding: 10px;
+        cursor: pointer;
+      }
+      .experiment small {
+        flex-basis: 100%;
+        line-height: 1.5;
+      }
+      a {
+        color: #24584a;
+      }
+      @media (max-width: 480px) {
+        .scene-detail {
+          display: none;
+        }
+        .experiment select {
+          width: 100%;
+        }
+        .controls button {
+          padding: 6px;
+        }
+        .overlay strong {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="brandmark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <path
+              d="M6 30V10h28v20H6z"
+              stroke="currentColor"
+              stroke-width="1.4"
+              opacity=".58"
+            />
+            <path
+              d="M6 17h28M6 24h28M13 10v20M20 10v20M27 10v20"
+              stroke="currentColor"
+              opacity=".35"
+            />
+            <path
+              d="M8 28l7-9 7 4 9-10"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle cx="31" cy="13" r="2.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="eyebrow">Aerial survey research concept</div>
+          <h1>Surveyor</h1>
+          <p>
+            <a href="../index.html">← Selected work</a> · Civil survey study
+          </p>
+        </div>
+      </div>
+      <div class="tag">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M8 2 14 13H2L8 2Z"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M8 6v3m0 1.7v.5"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          /></svg
+        >Simulation only · not flight-validated
+      </div>
+    </header>
+    <main class="layout">
+      <section class="workbench" aria-label="Simulation view">
+        <div class="panel scene-panel">
+          <div class="scene-header">
+            <h2>Simulation viewport</h2>
+            <span class="scene-detail">3D chase view · synthetic sensor</span>
+          </div>
+          <div class="scene">
+            <canvas
+              id="view"
+              aria-label="Three-dimensional visualization of simulated aircraft and survey coverage"
+            ></canvas>
+            <div class="overlay">
+              <strong>Adaptive aerial survey</strong>
+              <div id="sceneStatus">Initializing mission</div>
+            </div>
+          </div>
+          <div class="legend-bar">
+            <div class="legend">
+              Unobserved <span class="swatch" aria-hidden="true"></span> High
+              confidence
+            </div>
+            <span class="scene-caption"
+              >Illustrative terrain · flat sensing reference</span
+            >
+          </div>
+        </div>
+        <div class="experiment panel">
+          <label for="preset">Replay</label
+          ><select id="preset">
+            <option value="calm">Calm air</option>
+            <option value="wind">Steady wind (+6, −4 m/s)</option>
+            <option value="blind">Scanner off · calm</option></select
+          ><button id="four">Jump to 4 min</button
+          ><button id="six">Jump to 6 min</button
+          ><small id="summary" aria-live="polite"></small
+          ><small
+            >Choosing a preset or jumping clears manual changes. Reset restarts
+            the selected preset.</small
+          >
+        </div>
+      </section>
+      <aside
+        class="panel control-panel"
+        aria-label="Simulation telemetry and controls"
+      >
+        <section class="coverage-block">
+          <h2 class="section-title">Coverage confidence</h2>
+          <p class="subhead">Cells scoring at least 0.70 on a 10 × 10 grid.</p>
+          <div class="coverage-line">
+            <b id="coverage">0%</b><span>Simulated coverage</span>
+          </div>
+          <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+          <div class="status" id="status">—</div>
+        </section>
+        <section class="telemetry">
+          <h2>Telemetry</h2>
+          <div class="statgrid">
+            <div class="stat"><span>Model altitude</span><b id="alt">—</b></div>
+            <div class="stat"><span>Airspeed</span><b id="speed">—</b></div>
+            <div class="stat"><span>Bank</span><b id="bank">—</b></div>
+            <div class="stat"><span>Survey time</span><b id="clock">—</b></div>
+          </div>
+        </section>
+        <section class="controls-section">
+          <h2>Experiment controls</h2>
+          <p class="subhead">
+            Compare scanner and wind settings, or explore manual mode.
+          </p>
+          <div class="controls">
+            <button type="button" id="pause">Pause</button
+            ><button type="button" id="reset">Reset mission</button
+            ><button type="button" id="mode" class="active">
+              Autopilot: ON</button
+            ><button type="button" id="scan" class="active">Scanner: ON</button
+            ><button type="button" id="wind">Wind: OFF</button
+            ><button type="button" id="rate">Speed: 4x</button>
+          </div>
+          <div class="keys">
+            Manual mode: <kbd>A</kbd> <kbd>D</kbd> bank · <kbd>W</kbd>
+            <kbd>S</kbd> pitch · <kbd>Space</kbd> pause.
+          </div>
+        </section>
+      </aside>
+    </main>
+    <section class="notes" aria-label="Model explanation">
+      <div class="note-block">
+        <h2>How to read this view</h2>
+        <p>
+          Jump to four minutes in calm air, then repeat with wind. Compare again
+          at six minutes. Green shows accumulated synthetic exposure, not a
+          probability. The white dot marks the aircraft and amber marks the next
+          survey point.
+          <a href="README.md">Model equations and test procedure</a>
+        </p>
+      </div>
+      <div class="note-block">
+        <h2>Model limitations</h2>
+        <p>
+          <strong>Concept simulation, not real-world validation.</strong> The
+          existing illustrative kinematic model is not an aerodynamic,
+          propulsion, sensor, collision-avoidance or real-world flight system.
+          Terrain is decorative. No hardware or flight tests were performed for
+          this demo.
+        </p>
+      </div>
+    </section>
+    <script src="model.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
