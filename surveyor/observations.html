@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surveyor · Synthetic instrument log</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f1;color:#192826;font:1rem/1.55 system-ui,sans-serif}
+main{max-width:810px;margin:auto;padding:22px clamp(14px,4vw,36px) 56px}
+nav,footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+nav{padding-bottom:18px;border-bottom:1px solid #b3c2bb}
+a{color:#165543;text-underline-offset:4px;font-weight:650}
+a:focus-visible{outline:3px solid #a5520b;outline-offset:4px}
+header{margin:36px 0 20px}
+h1,h2{line-height:1.1;letter-spacing:-.035em;margin:12px 0}
+h1{font-size:clamp(2rem,6vw,3.2rem);max-width:22ch}
+header>span{font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#356055}
+p{max-width:68ch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right;background:white}
+caption{text-align:left;padding:8px 0 12px;font-weight:650}
+th,td{padding:12px 10px;border-bottom:1px solid #d7dfd9}
+thead{background:#21483c;color:white}
+th:first-child{text-align:left}
+tbody th{font-weight:500}
+strong{color:#1f5445}
+section,footer{margin-top:30px;padding-top:14px;border-top:1px solid #b3c2bb}
+code{overflow-wrap:anywhere}
+@media(max-width:530px){table{font-size:.84rem}th,td{padding:10px 3px}caption{font-size:.95rem}}
+</style>
+</head>
+<body><main>
+<nav><a href="index.html">← Surveyor</a><a href="observations.csv" download>Download log (CSV)</a></nav>
+<header><span>Offline experiment · Simulated data</span>
+<h1>When is zero a measurement?</h1>
+<p>In a six-minute replay, a synthetic instrument reports the model’s bank angle once a second. Five readings go missing and four repeat an old value. Treating those nine entries as current makes the instrument look far noisier than it is.</p></header>
+<table>
+<caption>Bank angle error against simulation truth</caption>
+<thead><tr><th scope="col">Analysis</th><th scope="col">Samples</th><th scope="col">Bias (°)</th><th scope="col">RMSE (°)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Before faults</th><td>360</td><td>−0.002</td><td>0.584</td></tr>
+<tr><th scope="row">Fresh only</th><td>351</td><td>+0.004</td><td>0.582</td></tr>
+<tr><th scope="row">Ignore flags</th><td>360</td><td>−0.081</td><td>5.149</td></tr>
+</tbody></table>
+<p><strong>97.5% of scheduled samples were fresh.</strong> The last row fills gaps with zero and accepts repeats as current. Filtering changes the sample set. The smaller error on fresh readings tells us nothing about accuracy during the gaps.</p>
+<section><h2>Three entries from the log</h2>
+<table>
+<caption>Scheduled time and original sample time in seconds</caption>
+<thead><tr><th scope="col">Time</th><th scope="col">Source</th><th scope="col">Truth (°)</th><th scope="col">Read (°)</th><th scope="col">Status</th></tr></thead>
+<tbody>
+<tr><th scope="row">6</th><td>6</td><td>0.0</td><td>0.0</td><td>Fresh</td></tr>
+<tr><th scope="row">34</th><td>—</td><td>40.0</td><td>—</td><td>Missing</td></tr>
+<tr><th scope="row">82</th><td>79</td><td>−40.0</td><td>0.9</td><td>Stale</td></tr>
+</tbody></table>
+<p>At 6 seconds, zero is a valid reading. At 34 seconds, no sample arrived. Substituting zero invents a −40° residual. At 82 seconds, the available value is three seconds old. Comparing it to the current state invents a +40.9° residual.</p></section>
+<section><h2>Reproduce the comparison</h2>
+<p>The calm simulation runs to completion first. A separate script adds seeded uniform noise from −1° up to 1° and rounds readings to 0.1°. It then drops seconds 32–36 and repeats the 79-second reading at seconds 80–83. The log never feeds back into the simulation.</p>
+<p>Residual equals reading minus model truth. Bias is the mean residual. Root-mean-square error (RMSE) is the square root of the mean squared residual. These deliberately timed faults illustrate data handling in one replay. No physical instrument was tested.</p>
+<p>Run <code>node surveyor/observations.js</code> with Node 22 to reproduce the log and summary. <a href="observations.js">Read the script</a></p></section>
+<footer><a href="results.html">Numerical experiments</a><a href="../index.html">Selected work</a></footer>
+</main></body></html>

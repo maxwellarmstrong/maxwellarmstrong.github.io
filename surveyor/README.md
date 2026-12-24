@@ -54,3 +54,13 @@ node --test surveyor/*.test.js
 ```
 
 To intentionally update the evidence after a model change, redirect study.js output to surveyor/results.csv and run `node surveyor/tables.js`. Review the interpretation separately. The [results view](results.html) contains static semantic tables. The test compares those tables and the complete CSV with a fresh run. CSV blanks mean inapplicable, and floating-point outputs are rounded to eight decimals. Arc time excludes warm-up. Mean absolute differences use the corresponding reference in the protocol above. Classification changes count disagreements in either direction. The four Exploratory rows record when the baseline first entered revisits during 360 seconds, a diagnostic added after inspecting the wind cases. They are separate from the original comparisons.
+
+## Passive instrumentation experiment
+
+[Case study](observations.html) · [Synthetic log](observations.csv)
+
+Run `node surveyor/observations.js` with Node 22. Standard output is the CSV, standard error is the three-way summary. To check the dataset on macOS or Linux, run `node surveyor/observations.js | cmp - surveyor/observations.csv`. The test suite includes this comparison.
+
+The offline script copies bank in degrees every 25 ticks of a completed 40 ms calm replay, at seconds 1 through 360. It never changes model inputs. With seed 2026 the generator advances once per scheduled second, even in gaps. The recurrence is x ← (1664525x + 1013904223) mod 2³². Add 2x/2³² − 1 degrees, then round to tenths using JavaScript Math.round. Keep the complete synthetic stream for comparison. In a second copy suppress seconds 32–36 inclusive and repeat second 79 at 80–83 inclusive. These fixed faults occur near turns and intentionally stress the analysis. This example cannot estimate real sensor noise or failure rates.
+
+scheduled_s is simulated log time. source_s is the original measurement time. Both source time and reading are blank for missing entries. Stale readings retain their old source time. A valid reading must be present and current, including a numeric zero. Invalid rows have blank residuals. Bias and RMSE use unrounded simulation truth, with truth and residual exported to six decimals. The deliberately flawed comparison fills gaps with zero and treats old samples as current. The valid-only estimate describes the available subset, with no estimate of the missing values.
